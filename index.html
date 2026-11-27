@@ -1,0 +1,603 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Shipwrecked Score Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+<style>
+/* Layout: one narrow column built for a phone held at a station. Two tabs: submit scores, standings. */
+:root {
+  --bg: #EEF3F8;
+  --surface: #FFFFFF;
+  --fg: #0B2545;
+  --muted: #55667D;
+  --line: #CCD7E3;
+  --sand: #F6EBD3;
+  --navy: #0B2545;
+  --accent: #C9431F;
+  --on-accent: #FFFFFF;
+  --gold: #E8A21A;
+  --green: #2B8A57;
+  --warn-bg: #FBE9E3;
+  --warn-fg: #8A2A10;
+  --ok-bg: #E1F2E8;
+  --ok-fg: #1D5A38;
+  --wa: #17794A;
+  --on-wa: #FFFFFF;
+  --head: 'Poppins', 'Inter', system-ui, sans-serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #09131F; --surface: #112238; --fg: #E6EDF5; --muted: #9AAEC4; --line: #27405C;
+    --sand: #2A2A24; --navy: #1B3A60; --accent: #F2693F; --on-accent: #1A0B05;
+    --gold: #F0B13A; --green: #4DB583; --warn-bg: #3A1D15; --warn-fg: #F6B49F;
+    --ok-bg: #12342A; --ok-fg: #9DDDBB; --wa: #3FAE78; --on-wa: #06150D; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #09131F; --surface: #112238; --fg: #E6EDF5; --muted: #9AAEC4; --line: #27405C;
+  --sand: #2A2A24; --navy: #1B3A60; --accent: #F2693F; --on-accent: #1A0B05;
+  --gold: #F0B13A; --green: #4DB583; --warn-bg: #3A1D15; --warn-fg: #F6B49F;
+  --ok-bg: #12342A; --ok-fg: #9DDDBB; --wa: #3FAE78; --on-wa: #06150D; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.45;
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; }
+header.top { background: var(--navy); color: #fff; margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 18px; padding: 22px max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px)); }
+header.top .in { max-width: 720px; margin: 0 auto; }
+.kick { font-family: var(--head); font-weight: 600; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+h1 { font-family: var(--head); font-weight: 700; font-size: 28px; line-height: 1.15; margin: 4px 0 2px; text-wrap: balance; }
+.sub { margin: 0; opacity: .9; font-size: 14px; }
+h2 { font-family: var(--head); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 22px 0 8px; color: var(--muted); }
+.tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+.tabs button { flex: 1; font: inherit; font-weight: 600; padding: 11px 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; cursor: pointer; min-height: 44px; }
+.tabs button[aria-selected="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.groups { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.groups button { font-family: var(--head); font-weight: 700; font-size: 20px; padding: 10px 0; border: 2px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 10px; cursor: pointer; min-height: 52px; }
+.groups button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.acts { display: grid; gap: 8px; }
+.act { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--fg); padding: 12px 14px; border: 2px solid var(--line); background: var(--surface); border-radius: 10px; cursor: pointer; min-height: 56px; }
+.act[aria-pressed="true"] { border-color: var(--accent); }
+.act .sw { width: 6px; align-self: stretch; border-radius: 3px; flex: none; }
+.act .nm { flex: 1; min-width: 0; font-weight: 600; }
+.act .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: var(--sand); color: var(--fg); }
+.pill.done { background: var(--ok-bg); color: var(--ok-fg); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card h3 { font-family: var(--head); font-size: 20px; margin: 0 0 2px; }
+.note { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; }
+.f label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+.f label small { font-weight: 400; color: var(--muted); }
+.f input[type=number], .f input[type=text], .f select { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-height: 46px; }
+.voy { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.voy:first-of-type { border-top: 0; padding-top: 0; margin-top: 8px; }
+.voy .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.voy .row .f { flex: 1 1 90px; min-width: 0; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 46px; flex: 1 1 100%; }
+.chk input { width: 22px; height: 22px; }
+.preview { margin-top: 16px; background: var(--sand); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.preview .big { font-family: var(--head); font-weight: 700; font-size: 26px; display: block; }
+.preview ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.msg { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--warn-bg); color: var(--warn-fg); }
+.msg.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.btn { font: inherit; font-weight: 700; font-size: 17px; width: 100%; padding: 14px; margin-top: 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); cursor: pointer; min-height: 52px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+a.btn { display: block; text-align: center; text-decoration: none; line-height: 1.2; padding: 16px 14px; }
+.btn.wa { background: var(--wa); color: var(--on-wa); }
+a.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.f textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.list { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); font-size: 14px; font-weight: 600; width: auto; padding: 8px 14px; min-height: 40px; margin-top: 0; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.tot { font-family: var(--head); font-weight: 700; font-size: 18px; }
+td.miss { color: var(--muted); }
+tr.lead td { background: var(--sand); }
+tr.lead td:first-child { background: var(--sand); }
+.rank { display: inline-block; min-width: 22px; font-family: var(--head); font-weight: 700; }
+.lock { text-align: center; padding: 28px 16px; }
+.org { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 14px 0; }
+.org label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.org input { width: 20px; height: 20px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+details ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+details li { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; border-top: 1px solid var(--line); padding-top: 8px; }
+details li .t { min-width: 0; }
+details li .t span { color: var(--muted); display: block; font-size: 12.5px; }
+.banner { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
+[hidden] { display: none !important; }
+#tab-stand{display:none}
+</style>
+
+<script id="scoring">
+/* Scoring bands. Edit here if the activity sheets change. */
+const GROUPS = 6;
+const BANDS = {
+  ahod:  s => (s <= 10 ? 2 : s <= 20 ? 1 : 0),                 // seconds -> pieces, per timed command
+  anchorsPieces: t => (t <= 10 ? 2 : t <= 20 ? 3 : t <= 35 ? 4 : 5), // attempt total 0-48 -> pieces (a total on a band edge takes the lower band)
+  viperPoints: s => (s <= 15 ? 2 : s <= 30 ? 1 : 0),           // seconds -> points, per round
+  viperPieces: p => (p > 10 ? 5 : p >= 6 ? 3 : p >= 1 ? 1 : 0),  // 6-round points -> pieces
+  shore: s => (s <= 150 ? 4 : s <= 210 ? 3 : s <= 270 ? 2 : 1),  // seconds -> points, per voyage
+};
+const SHORE_CAP = 360;
+const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+function calcAhod(r) {
+  const out = { value: 0, complete: false, errors: [], lines: [] };
+  const items = [['Gather the Crew', num(r.gather)], ['Land Ho', num(r.land)]];
+  let have = 0;
+  items.forEach(([n, s]) => {
+    if (s === null) return;
+    if (s < 1) { out.errors.push(n + ': enter the seconds counted.'); return; }
+    const p = BANDS.ahod(s); out.value += p; have++;
+    out.lines.push(n + ': ' + s + ' s → ' + plural(p, 'piece'));
+  });
+  out.complete = have === 2 && !out.errors.length;
+  return out;
+}
+function calcAnchors(r) {
+  const out = { value: 0, complete: false, errors: [], lines: [] };
+  const v = (r.v || []).map(num);
+  let total = 0, have = 0;
+  v.forEach((x, i) => {
+    if (x === null) return;
+    if (x < 0 || x > 12 || x % 1) { out.errors.push('Volley ' + (i + 1) + ': a volley is 0 to 12 points.'); return; }
+    total += x; have++;
+  });
+  out.complete = have === 4 && !out.errors.length;
+  if (have) {
+    out.lines.push('Anchor points: ' + total + ' of 48' + (have < 4 ? ' so far' : ''));
+    if (out.complete) out.value = BANDS.anchorsPieces(total);
+  }
+  return out;
+}
+function calcFire(r) {
+  const out = { value: 0, complete: false, errors: [], lines: [] };
+  const a = [num(r.a1), num(r.a2)];
+  const ok = a.filter(x => x !== null && x >= 0 && x <= 5 && x % 1 === 0);
+  if (a[0] === null || !ok.length) return out;
+  out.value = Math.max(...ok);
+  out.complete = ok.length === a.filter(x => x !== null).length;
+  out.lines.push('Attempt 1: ' + a[0] + ' levels' + (a[1] !== null ? ', attempt 2: ' + a[1] + ' levels' : ''));
+  out.lines.push('Better attempt: ' + out.value + ' levels');
+  return out;
+}
+function calcViper(r) {
+  const out = { value: 0, complete: false, errors: [], lines: [] };
+  const v = (r.v || []).map(num);
+  let pts = 0, have = 0;
+  v.forEach((s, i) => {
+    if (s === null) return;
+    if (s < 1) { out.errors.push('Round ' + (i + 1) + ': enter the seconds taken.'); return; }
+    const p = BANDS.viperPoints(s); pts += p; have++;
+    out.lines.push('Round ' + (i + 1) + ': ' + s + ' s → ' + plural(p, 'point'));
+  });
+  out.complete = have === 6 && !out.errors.length;
+  if (have) out.lines.push('Points: ' + pts + ' of 12' + (have < 6 ? ' so far' : ''));
+  if (out.complete) out.value = BANDS.viperPieces(pts);
+  return out;
+}
+function calcShore(r) {
+  const out = { value: 0, complete: false, errors: [], lines: [] };
+  const v = r.v || [];
+  let have = 0;
+  for (let i = 0; i < 4; i++) {
+    const x = v[i] || {};
+    if (x.across === false) { // not all across at the cap
+      have++; out.lines.push('Voyage ' + (i + 1) + ': not all across → 0 points'); continue;
+    }
+    const m = num(x.m), s = num(x.s);
+    if (m === null && s === null) continue;
+    const sec = (m || 0) * 60 + (s || 0);
+    if (sec < 1 || (s || 0) > 59 || (m || 0) < 0 || (s || 0) < 0) { out.errors.push('Voyage ' + (i + 1) + ': enter minutes and seconds (seconds 0 to 59).'); continue; }
+    if (sec > SHORE_CAP) { out.errors.push('Voyage ' + (i + 1) + ': over the 6:00 cap. Tick "Not all across".'); continue; }
+    const p = BANDS.shore(sec); out.value += p; have++;
+    out.lines.push('Voyage ' + (i + 1) + ': ' + fmt(sec) + ' → ' + plural(p, 'point'));
+  }
+  out.complete = have === 4 && !out.errors.length;
+  return out;
+}
+const ACTS = [
+  { id: 'ahod',    name: 'All Hands on Deck', where: 'Mass game, morning', unit: 'piece', max: 4,  color: '#1B3A60', calc: calcAhod },
+  { id: 'anchors', name: 'Cast Four Anchors', where: 'Station 1', unit: 'piece', max: 5,  color: '#E4572E', calc: calcAnchors },
+  { id: 'fire',    name: 'Build the Fire',    where: 'Station 2', unit: 'piece', max: 5,  color: '#E8A21A', calc: calcFire },
+  { id: 'viper',   name: 'Viper Bite',        where: 'Station 3', unit: 'piece', max: 5,  color: '#2B8A57', calc: calcViper },
+  { id: 'shore',   name: 'Safe to Shore',     where: 'Finale',    unit: 'point', max: 16, color: '#C9431F', calc: calcShore },
+];
+const BANK_MAX = 19, FINALE_MAX = 16;
+
+/* Optional: the Games team WhatsApp number, digits only with country code (for example 6591234567). Leave empty to let each Captain pick the chat. */
+const WA_NUMBER = '';
+
+/* Messages: the human part, then one machine-readable line "#SW g=3 a=anchors v=9,7,10,5 n=Sam" that the organiser can paste back in. */
+function encodeRaw(id, r) {
+  if (id === 'ahod') return [r.gather, r.land];
+  if (id === 'fire') return [r.a1, r.a2 === '' || r.a2 == null ? '-' : r.a2];
+  if (id === 'shore') return r.v.map(x => (x.across === false ? 'x' : (num(x.m) || 0) + ':' + String(num(x.s) || 0).padStart(2, '0')));
+  return r.v;
+}
+function decodeRaw(id, p) {
+  if (id === 'ahod') return { gather: p[0], land: p[1] };
+  if (id === 'fire') return { a1: p[0], a2: p[1] === '-' || p[1] == null ? '' : p[1] };
+  if (id === 'shore') return { v: p.map(s => (s === 'x' ? { across: false } : { m: s.split(':')[0], s: s.split(':')[1] || '' })) };
+  return { v: p };
+}
+function messageFor(a, g, raw, c, by) {
+  const who = (by || '').replace(/[\r\n#]/g, ' ').trim() || 'Group ' + g + ' Captain';
+  return ['Shipwrecked score', 'Group ' + g + ' · ' + a.name, c.lines.join('\n'), 'Result: ' + c.value + ' ' + a.unit + (c.value === 1 ? '' : 's'), 'Captain: ' + who,
+    '#SW g=' + g + ' a=' + a.id + ' v=' + encodeRaw(a.id, raw).join(',') + ' n=' + who].join('\n');
+}
+function parseMessages(text) {
+  const out = [], re = /#SW\s+g=(\d+)\s+a=([a-z]+)\s+v=(\S+)(?:\s+n=([^\r\n]*))?/gi;
+  let m;
+  while ((m = re.exec(text))) {
+    const g = +m[1], a = ACTS.find(x => x.id === m[2].toLowerCase());
+    const e = { g, act: a ? a.id : null, by: (m[4] || '').trim() };
+    if (!(g >= 1 && g <= GROUPS)) e.error = 'Group ' + m[1] + ' is not one of the ' + GROUPS + ' groups.';
+    else if (!a) e.error = 'Unknown game "' + m[2] + '".';
+    else {
+      e.raw = decodeRaw(a.id, m[3].split(','));
+      const c = a.calc(e.raw);
+      if (c.complete) e.value = c.value; else e.error = c.errors[0] || 'Some numbers are missing.';
+    }
+    out.push(e);
+  }
+  return out;
+}
+
+function standings(docs) {
+  const rows = [];
+  for (let g = 1; g <= GROUPS; g++) {
+    const per = {}; let bank = 0, finale = 0, done = 0;
+    ACTS.forEach(a => {
+      const d = docs['g' + g + '_' + a.id];
+      if (d && d.raw) {
+        const c = a.calc(d.raw);
+        per[a.id] = c.complete ? c.value : null;
+        if (c.complete) { done++; if (a.id === 'shore') finale += c.value; else bank += c.value; }
+      } else per[a.id] = null;
+    });
+    rows.push({ g, per, bank, finale, total: bank + finale, done });
+  }
+  rows.sort((x, y) => y.total - x.total || y.finale - x.finale || x.g - y.g);
+  let rank = 0, prev = null;
+  rows.forEach((r, i) => {
+    if (!prev || prev.total !== r.total || prev.finale !== r.finale) rank = i + 1;
+    r.rank = rank; prev = r;
+  });
+  return rows;
+}
+</script>
+
+<div class="wrap">
+  <header class="top"><div class="in">
+    <div class="kick">Family Day · Games</div>
+    <h1>Shipwrecked Score Desk</h1>
+    <p class="sub">Captains: pick your group and the game, enter what you measured, then send the result to the Games team.</p>
+  </div></header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-submit" role="tab" aria-selected="true" type="button">Submit scores</button>
+    <button id="tab-stand" role="tab" aria-selected="false" type="button">Standings</button>
+  </div>
+
+  <section id="view-submit">
+    <h2>1. Your group</h2>
+    <div class="groups" id="groups"></div>
+    <h2>2. The game</h2>
+    <div class="acts" id="acts"></div>
+    <h2>3. Results</h2>
+    <div id="formhost"><div class="card"><p class="note" style="margin:0">Choose a group and a game above.</p></div></div>
+  </section>
+
+  <section id="view-stand" hidden>
+    <div id="standhost"><div id="standtable"></div><div id="importhost"></div></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = { group: null, act: null, docs: {}, settings: {}, db: null, canEdit: false, canWrite: true, dirty: false, loaded: false, tab: 'submit', armed: null, sent: {}, parsed: [], importBuilt: false };
+  const canSave = () => !!(S.db && S.canWrite);
+  try { S.sent = JSON.parse(localStorage.getItem('shipwrecked.sent') || '{}') || {}; } catch (e) { S.sent = {}; }
+
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- group + activity pickers ---------- */
+  function renderGroups() {
+    $('groups').innerHTML = Array.from({ length: GROUPS }, (_, i) =>
+      `<button type="button" data-g="${i + 1}" aria-pressed="${S.group === i + 1}" aria-label="Group ${i + 1}">${i + 1}</button>`).join('');
+  }
+  function renderActs() {
+    $('acts').innerHTML = ACTS.map(a => {
+      const d = S.group && S.docs['g' + S.group + '_' + a.id];
+      const done = d && d.raw && a.calc(d.raw).complete;
+      const sent = !done && S.group && S.sent['g' + S.group + '_' + a.id];
+      return `<button type="button" class="act" data-a="${a.id}" aria-pressed="${S.act === a.id}">
+        <span class="sw" style="background:${a.color}"></span>
+        <span class="nm">${esc(a.name)}<small>${esc(a.where)}</small></span>
+        <span class="pill ${done || sent ? 'done' : ''}">${done ? 'Saved' : sent ? 'Sent' : 'Not yet'}</span></button>`;
+    }).join('');
+  }
+
+  /* ---------- forms ---------- */
+  const VIPER_PARTS = ['Both wrists', 'Both ankles', 'One shoulder, one back', 'Back of each hand, other arm behind back', 'Freestyle', 'Freestyle'];
+  const VOYAGES = ['1 Calm Sea', '2 No Sun, No Stars', '3 The Ship Breaks Up', '4 Landfall on Malta'];
+  const nf = (id, label, hint, extra) => `<div class="f"><label for="${id}">${label}${hint ? ' <small>' + hint + '</small>' : ''}</label><input type="number" inputmode="numeric" id="${id}" min="0" step="1" ${extra || ''}></div>`;
+  const levelSel = (id, label, optional) => `<div class="f"><label for="${id}">${label}${optional ? ' <small>(if played)</small>' : ''}</label><select id="${id}"><option value="">${optional ? 'Not played' : 'Choose'}</option>${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}">${n} level${n === 1 ? '' : 's'} standing</option>`).join('')}</select></div>`;
+
+  function formHtml(a) {
+    if (a.id === 'ahod') return `<p class="note">Seconds counted aloud until the whole group was complete. Stop at 20.</p><div class="grid">${nf('f_gather', 'Gather the Crew', 'seconds')}${nf('f_land', 'Land Ho', 'seconds')}</div>`;
+    if (a.id === 'anchors') return `<p class="note">Add up the four anchors in each volley: 3, 2, 1 or 0 each, so 0 to 12 per volley.</p><div class="grid">${[1, 2, 3, 4].map(i => nf('f_v' + i, 'Volley ' + i, 'points 0 to 12', 'max="12"')).join('')}</div>`;
+    if (a.id === 'fire') return `<p class="note">Levels that stood still for 3 seconds when time was up. The better attempt counts.</p><div class="grid">${levelSel('f_a1', 'Attempt 1')}${levelSel('f_a2', 'Attempt 2', true)}</div>`;
+    if (a.id === 'viper') return `<p class="note">Seconds until both snakes were off your group's two volunteers. Over 30 seconds scores 0: type the time, or 99 if they never came off.</p><div class="grid">${[1, 2, 3, 4, 5, 6].map(i => nf('f_v' + i, 'Round ' + i, VIPER_PARTS[i - 1])).join('')}</div>`;
+    if (a.id === 'shore') return `<p class="note">Time for your whole group to reach Malta, including any added 10 seconds. If you were not all across at 6:00, tick the box.</p>` +
+      [1, 2, 3, 4].map(i => `<div class="voy"><strong>Voyage ${esc(VOYAGES[i - 1])}</strong><div class="row">${nf('f_m' + i, 'Minutes', '', 'max="6"')}${nf('f_s' + i, 'Seconds', '', 'max="59"')}<label class="chk" for="f_x${i}"><input type="checkbox" id="f_x${i}"> Not all across at 6:00</label></div></div>`).join('');
+  }
+  function readForm(a) {
+    const g = id => { const e = $(id); return e ? e.value : ''; };
+    if (a.id === 'ahod') return { gather: g('f_gather'), land: g('f_land') };
+    if (a.id === 'anchors') return { v: [1, 2, 3, 4].map(i => g('f_v' + i)) };
+    if (a.id === 'fire') return { a1: g('f_a1'), a2: g('f_a2') };
+    if (a.id === 'viper') return { v: [1, 2, 3, 4, 5, 6].map(i => g('f_v' + i)) };
+    if (a.id === 'shore') return { v: [1, 2, 3, 4].map(i => $('f_x' + i).checked ? { across: false } : { m: g('f_m' + i), s: g('f_s' + i) }) };
+  }
+  function fillForm(a, raw) {
+    const set = (id, v) => { const e = $(id); if (e && v != null) e.value = v; };
+    if (a.id === 'ahod') { set('f_gather', raw.gather); set('f_land', raw.land); }
+    if (a.id === 'anchors') raw.v.forEach((x, i) => set('f_v' + (i + 1), x));
+    if (a.id === 'fire') { set('f_a1', raw.a1); set('f_a2', raw.a2); }
+    if (a.id === 'viper') raw.v.forEach((x, i) => set('f_v' + (i + 1), x));
+    if (a.id === 'shore') raw.v.forEach((x, i) => { if (x.across === false) $('f_x' + (i + 1)).checked = true; else { set('f_m' + (i + 1), x.m); set('f_s' + (i + 1), x.s); } });
+  }
+
+  function renderForm() {
+    const host = $('formhost');
+    if (!S.group || !S.act) { host.innerHTML = '<div class="card"><p class="note" style="margin:0">Choose a group and a game above.</p></div>'; return; }
+    const a = ACTS.find(x => x.id === S.act);
+    const d = S.docs['g' + S.group + '_' + a.id];
+    host.innerHTML = `<div class="card"><h3>Group ${S.group} · ${esc(a.name)}</h3>
+      <p class="note" id="saved-note"></p>
+      ${formHtml(a)}
+      <div class="f" style="margin-top:14px"><label for="f_by">Your name <small>(so the Games team knows who sent it)</small></label><input type="text" id="f_by" autocomplete="name" maxlength="40"></div>
+      <div class="preview" id="preview"></div><div class="msg" id="errs" hidden></div>
+      <button class="btn" id="save" type="button" disabled hidden>Save results</button>
+      <button class="btn" id="copy" type="button" disabled>Copy message</button>
+      <a class="btn wa" id="wa" target="_blank" rel="noopener" aria-disabled="true" role="button" style="margin-top:10px">Send on WhatsApp</a>
+      <p class="note" id="sendnote"></p>
+      <div class="f" id="msgwrap" hidden><label for="msgbox">The message <small>(if the buttons do not work, select this text, copy it and paste it into the Games chat)</small></label><textarea id="msgbox" readonly rows="7"></textarea></div>
+      <div class="msg ok" id="done" hidden></div></div>`;
+    $('f_by').value = lsGet('shipwrecked.by');
+    if (d && d.raw) { fillForm(a, d.raw); }
+    S.dirty = false;
+    updatePreview();
+  }
+  function updatePreview() {
+    if (!S.group || !S.act || !$('preview')) return;
+    const a = ACTS.find(x => x.id === S.act);
+    const d = S.docs['g' + S.group + '_' + a.id];
+    const c = a.calc(readForm(a));
+    const unit = a.unit;
+    const shown = c.complete ? `<span class="big">${c.value} ${unit}${c.value === 1 ? '' : 's'}</span>` : `<span class="big">—</span>`;
+    $('preview').innerHTML = shown + (c.lines.length ? '<ul>' + c.lines.map(l => `<li>${esc(l)}</li>`).join('') + '</ul>' : '<span class="note">Results appear here as you type.</span>');
+    const errs = $('errs');
+    errs.hidden = !c.errors.length; errs.innerHTML = c.errors.map(esc).join('<br>');
+    const note = $('saved-note');
+    note.textContent = d ? 'Already saved' + (d.by ? ' by ' + d.by : '') + (d.at ? ' at ' + new Date(d.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '') + '. Saving again replaces it.' : '';
+    const key = 'g' + S.group + '_' + a.id;
+    $('save').hidden = !canSave();
+    $('save').disabled = !(c.complete && canSave());
+    const wa = $('wa'), cp = $('copy'), box = $('msgbox'), wrap = $('msgwrap');
+    if (c.complete) {
+      const msg = messageFor(a, S.group, readForm(a), c, $('f_by').value);
+      wa.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
+      wa.setAttribute('aria-disabled', 'false'); cp.disabled = false; box.value = msg; wrap.hidden = false;
+    } else {
+      wa.removeAttribute('href'); wa.setAttribute('aria-disabled', 'true'); cp.disabled = true; wrap.hidden = true;
+    }
+    $('sendnote').textContent = S.sent[key] ? 'Sent from this phone at ' + new Date(S.sent[key]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. If you change a number, send it again. The latest message counts.' : (c.complete ? 'Tap Copy message, open the Games chat, paste, and press send. If your group uses WhatsApp, Send on WhatsApp opens it with the message already typed.' : '');
+  }
+  function markSent() {
+    const key = 'g' + S.group + '_' + S.act;
+    S.sent[key] = new Date().toISOString();
+    lsSet('shipwrecked.sent', JSON.stringify(S.sent));
+    lsSet('shipwrecked.by', $('f_by').value.trim().slice(0, 40));
+    renderActs(); updatePreview();
+  }
+  async function copyMsg() {
+    const box = $('msgbox'), b = $('copy');
+    try { await navigator.clipboard.writeText(box.value); b.textContent = 'Copied. Now paste it into the Games chat.'; markSent(); }
+    catch (e) { box.select(); b.textContent = 'Press and hold the message, then Copy'; }
+    setTimeout(() => { if ($('copy')) $('copy').textContent = 'Copy message'; }, 2500);
+  }
+
+  async function save() {
+    const a = ACTS.find(x => x.id === S.act), g = S.group;
+    const raw = readForm(a), c = a.calc(raw);
+    if (!c.complete || !S.db) return;
+    const by = $('f_by').value.trim().slice(0, 40);
+    lsSet('shipwrecked.by', by);
+    const btn = $('save'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await S.db.doc('scores/g' + g + '_' + a.id).set({ group: g, activity: a.id, raw, value: c.value, unit: a.unit, by, at: new Date().toISOString() });
+      S.dirty = false;
+      const ok = $('done'); ok.hidden = false;
+      ok.textContent = 'Saved. Group ' + g + ', ' + a.name + ': ' + c.value + ' ' + a.unit + (c.value === 1 ? '' : 's') + '.';
+    } catch (e) {
+      const errs = $('errs'); errs.hidden = false;
+      if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted')) {
+        S.canWrite = false;
+        errs.textContent = 'This view cannot save scores directly. Use Send on WhatsApp instead.';
+      } else errs.textContent = 'Could not save. Check your connection and press Save again.';
+    }
+    btn.textContent = 'Save results';
+    if ($('save')) updatePreview();
+  }
+
+  /* ---------- standings ---------- */
+  function showStand() { return S.canEdit || S.settings.showStandings === true; }
+  function renderStand() {
+    const host = $('standtable');
+    const openStates = Array.from(host.querySelectorAll('details')).map(d => d.open);
+    if (!showStand()) {
+      const n = S.group ? ACTS.filter(a => S.sent['g' + S.group + '_' + a.id] || S.docs['g' + S.group + '_' + a.id]).length : 0;
+      host.innerHTML = `<div class="card lock"><h3>Standings are hidden for now</h3><p class="note">The Games team will reveal the scores at the landing celebration.</p>` +
+        (S.group ? `<p style="margin-top:14px">From this phone, Group ${S.group} has sent <strong>${n} of 5</strong> games.</p>` : '') + `</div>`;
+      return;
+    }
+    const rows = standings(S.docs);
+    const submitted = rows.reduce((n, r) => n + r.done, 0), all = GROUPS * ACTS.length;
+    const cell = v => v == null ? '<td class="miss">–</td>' : `<td>${v}</td>`;
+    const leaderOk = submitted === all;
+    host.innerHTML = `
+      ${S.canEdit ? `<div class="org"><label><input type="checkbox" id="showToggle" ${S.settings.showStandings === true ? 'checked' : ''}> Show standings to captains</label><button class="btn ghost" id="csv" type="button">Copy as CSV</button></div>` : ''}
+      <p class="note" style="margin:0 0 8px">${submitted} of ${all} results in${leaderOk ? '. All groups have reported.' : '. Totals are provisional until every group reports.'} Bank = pieces from the four earlier games (${BANK_MAX} at most). Finale = Safe to Shore points (${FINALE_MAX} at most). A tie goes to the group with more finale points.</p>
+      <div class="tablewrap"><table><thead><tr><th>Group</th><th>Hands</th><th>Anchors</th><th>Fire</th><th>Viper</th><th>Bank</th><th>Finale</th><th>Total</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.rank === 1 && submitted ? 'lead' : ''}"><td><span class="rank">${r.rank}</span> Group ${r.g}</td>${cell(r.per.ahod)}${cell(r.per.anchors)}${cell(r.per.fire)}${cell(r.per.viper)}<td>${r.bank}</td><td>${r.finale}</td><td class="tot">${r.total}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${S.canEdit ? '<h2>Entries</h2>' + entriesHtml() : ''}`;
+    host.querySelectorAll('details').forEach((d, i) => { if (openStates[i]) d.open = true; });
+    if (S.canEdit && S.db && !S.importBuilt) buildImport();
+  }
+
+  /* ---------- organiser: paste captains' messages ---------- */
+  function buildImport() {
+    S.importBuilt = true;
+    $('importhost').innerHTML = `<h2>Paste captains' messages</h2><div class="card">
+      <p class="note" style="margin:0 0 10px">Copy the Games chat from WhatsApp (or just the score messages) and paste it here. Each message ends in a line that starts with #SW. If a group sent the same game twice, the last message wins.</p>
+      <div class="f"><label for="importText">Pasted messages</label><textarea id="importText" rows="6"></textarea></div>
+      <button class="btn ghost" id="importRead" type="button" style="margin-top:10px">Read messages</button>
+      <div id="importOut"></div></div>`;
+  }
+  function readImport() {
+    const found = parseMessages($('importText').value);
+    const good = {}, bad = [];
+    found.forEach(e => { if (e.error) bad.push(e); else good['g' + e.g + '_' + e.act] = e; });
+    S.parsed = Object.values(good);
+    const out = $('importOut');
+    if (!found.length) { out.innerHTML = '<div class="msg" style="margin-top:12px">No score messages found. Each one should contain a line that starts with #SW.</div>'; return; }
+    out.innerHTML = (S.parsed.length ? '<ul class="list">' + S.parsed.map(e => {
+      const a = ACTS.find(x => x.id === e.act), had = S.docs['g' + e.g + '_' + e.act];
+      return `<li>Group ${e.g}, ${esc(a.name)}: <strong>${e.value} ${a.unit}${e.value === 1 ? '' : 's'}</strong>${e.by ? ' (' + esc(e.by) + ')' : ''}${had ? ' <em>replaces a saved entry</em>' : ''}</li>`;
+    }).join('') + '</ul><button class="btn" id="importSave" type="button">Save ' + S.parsed.length + ' entr' + (S.parsed.length === 1 ? 'y' : 'ies') + '</button>' : '') +
+      (bad.length ? '<div class="msg" style="margin-top:12px"><strong>Skipped:</strong><ul class="list">' + bad.map(e => `<li>${e.act ? 'Group ' + e.g + ', ' + esc(ACTS.find(x => x.id === e.act).name) : 'A message'}: ${esc(e.error)}</li>`).join('') + '</ul></div>' : '');
+  }
+  async function saveImport() {
+    const b = $('importSave'); b.disabled = true;
+    let n = 0;
+    try {
+      for (const e of S.parsed) {
+        const a = ACTS.find(x => x.id === e.act);
+        b.textContent = 'Saving ' + (n + 1) + ' of ' + S.parsed.length + '\u2026';
+        await S.db.doc('scores/g' + e.g + '_' + e.act).set({ group: e.g, activity: e.act, raw: e.raw, value: e.value, unit: a.unit, by: e.by, at: new Date().toISOString(), via: 'message' });
+        n++;
+      }
+      $('importOut').innerHTML = '<div class="msg ok" style="margin-top:12px">Saved ' + n + ' entries. The table above is updated.</div>';
+      S.parsed = [];
+    } catch (err) {
+      $('importOut').innerHTML = '<div class="msg" style="margin-top:12px">Saved ' + n + ' of ' + S.parsed.length + ', then it stopped. Press Read messages and save again.</div>';
+    }
+  }
+  function summarise(d) {
+    const a = ACTS.find(x => x.id === d.activity); if (!a) return [];
+    return a.calc(d.raw).lines;
+  }
+  function entriesHtml() {
+    let out = '';
+    for (let g = 1; g <= GROUPS; g++) {
+      const items = ACTS.map(a => ({ a, d: S.docs['g' + g + '_' + a.id] })).filter(x => x.d);
+      out += `<details><summary>Group ${g} · ${items.length} of 5 saved</summary>${items.length ? '<ul>' + items.map(({ a, d }) => {
+        const c = a.calc(d.raw), id = 'g' + g + '_' + a.id;
+        return `<li><div class="t"><strong>${esc(a.name)}</strong> → ${c.complete ? c.value + ' ' + a.unit + (c.value === 1 ? '' : 's') : 'incomplete'}<span>${esc(c.lines.join(' · '))}</span><span>${esc(d.by || 'no name')}${d.at ? ', ' + new Date(d.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span></div><button class="btn ghost" type="button" data-del="${id}">${S.armed === id ? 'Tap again to clear' : 'Clear'}</button></li>`;
+      }).join('') + '</ul>' : '<p class="note">Nothing saved yet.</p>'}</details>`;
+    }
+    return out;
+  }
+  async function copyCsv() {
+    const rows = standings(S.docs);
+    const lines = ['rank,group,all_hands,anchors,fire,viper,bank,finale,total'].concat(rows.map(r => [r.rank, r.g, r.per.ahod ?? '', r.per.anchors ?? '', r.per.fire ?? '', r.per.viper ?? '', r.bank, r.finale, r.total].join(',')));
+    const text = lines.join('\n'), b = $('csv');
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch (e) { b.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { if ($('csv')) $('csv').textContent = 'Copy as CSV'; }, 1800);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', e => {
+    const w = e.target.closest('#wa');
+    if (w) { if (w.getAttribute('aria-disabled') === 'true') e.preventDefault(); else markSent(); return; }
+    const t = e.target.closest('button, summary'); if (!t) return;
+    if (t.dataset.g) { S.group = +t.dataset.g; renderGroups(); renderActs(); renderForm(); if (S.tab === 'stand') renderStand(); }
+    else if (t.dataset.a) { S.act = t.dataset.a; renderActs(); renderForm(); }
+    else if (t.id === 'save') save();
+    else if (t.id === 'copy') copyMsg();
+    else if (t.id === 'importRead') readImport();
+    else if (t.id === 'importSave') saveImport();
+    else if (t.id === 'csv') copyCsv();
+    else if (t.dataset.del) {
+      if (S.armed !== t.dataset.del) { S.armed = t.dataset.del; renderStand(); return; }
+      S.armed = null; S.db.doc('scores/' + t.dataset.del).delete().catch(() => {});
+    }
+    else if (t.id === 'tab-submit' || t.id === 'tab-stand') {
+      S.tab = t.id === 'tab-submit' ? 'submit' : 'stand';
+      $('tab-submit').setAttribute('aria-selected', S.tab === 'submit'); $('tab-stand').setAttribute('aria-selected', S.tab === 'stand');
+      $('view-submit').hidden = S.tab !== 'submit'; $('view-stand').hidden = S.tab !== 'stand';
+      if (S.tab === 'stand') renderStand();
+    }
+  });
+  document.addEventListener('input', e => { if (e.target.closest('#formhost')) { S.dirty = true; $('done') && ($('done').hidden = true); updatePreview(); } });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'showToggle') S.db.doc('settings/main').set({ showStandings: e.target.checked }).catch(() => {});
+    else if (e.target.closest('#formhost')) { S.dirty = true; updatePreview(); }
+  });
+
+  /* ---------- data ---------- */
+  function banner(msg) { const b = $('banner'); b.hidden = !msg; b.textContent = msg || ''; }
+  function onDocs(snap) {
+    const docs = {};
+    snap.docs.forEach(d => { docs[d.id] = d.data(); });
+    S.docs = docs; S.loaded = true;
+    clearTimeout(S.timer); if (!snap.metadata.fromCache) banner('');
+    renderActs();
+    if (!S.dirty) { const keep = document.activeElement && document.activeElement.id; renderForm(); if (keep && $(keep)) $(keep).focus(); }
+    else updatePreview();
+    if (S.tab === 'stand') renderStand();
+  }
+
+  async function start() {
+    renderGroups(); renderActs(); renderForm();
+    const claude = window.claude;
+    if (!claude || !claude.use) return;
+    const [db, user] = await Promise.all([claude.use('db').catch(() => null), claude.use('user').catch(() => null)]);
+    if (!db) return; /* signed out or outside the organisation: Captains send results by message */
+    S.db = db;
+    try { S.canEdit = !!(user && await user.canEdit()); } catch (e) {}
+    try { const w = user && await user.can('data.write'); if (w === false) S.canWrite = false; } catch (e) {}
+    if (S.tab === 'stand') renderStand();
+    S.timer = setTimeout(() => { if (!S.loaded) banner('Still connecting to the score store. Entries will save once it answers.'); }, 10000);
+    db.collection('scores').onSnapshot(onDocs, e => { banner(e && e.code === 'revoked' ? 'Access to this page changed. Reopen it from the shared link.' : 'Lost the connection to the score store. Reload the page.'); });
+    db.doc('settings/main').onSnapshot(s => { S.settings = (s.exists && s.data()) || {}; if (S.tab === 'stand') renderStand(); }, () => {});
+    updatePreview();
+  }
+  start();
+})();
+</script>
+</body></html>
