@@ -218,11 +218,9 @@ const ACTS = [
 ];
 const BANK_MAX = 19, FINALE_MAX = 16;
 
-/* Optional: the Games team WhatsApp number, digits only with country code (for example 6591234567). Leave empty to let each Captain pick the chat. */
-const WA_NUMBER = '';
-
-/* Optional: web address of the Apps Script that records scores in the Games Google Sheet. When set, the page submits scores directly. */
-const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbxvRINaSTSu_o7VrbhiM5yB-V-y2xenCCdV1Ewxmep9zXMjIh7p9Su9GsaJ6CdqAx7kVQ/exec';
+/* Optional: the Games Google Form (its formResponse address and the entry ids of its five questions). When set, the page submits scores to the form. */
+const SUBMIT_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfc7pBA3_TuCQGjVlPROo8zJ0QHl5vlMItmHeRMRlxZTVBcTA/formResponse';
+const FIELDS = {'group': 'entry.126057022', 'game': 'entry.2067544335', 'value': 'entry.1324724141', 'by': 'entry.1549318420', 'details': 'entry.834903511'};
 
 /* Messages: the human part, then one machine-readable line "#SW g=3 a=anchors v=9,7,10,5 n=Sam" that the organiser can paste back in. */
 function encodeRaw(id, r) {
@@ -293,7 +291,7 @@ function standings(docs) {
 
   <div id="banner" class="banner" hidden></div>
 
-  <div class="card" style="margin:0 0 6px"><strong>Your score goes straight to the Games IC.</strong><p class="note" style="margin:6px 0 0">Enter your numbers, check the result with the other Captain, then tap <strong>Submit score</strong>. The Games IC receives it straight away. If it will not submit, a <strong>Copy message</strong> button appears so you can paste it into the Games Telegram group.</p></div>
+  <div class="card" style="margin:0 0 6px"><strong>Your score goes straight to the Games IC.</strong><p class="note" style="margin:6px 0 0">Enter your numbers, check the result with the other Captain, then tap <strong>Submit score</strong> at the bottom. If it will not submit, a <strong>Copy message</strong> button appears so you can paste it into the Games Telegram group.</p></div>
 
   <section id="view-submit">
     <h2>1. Your group</h2>
@@ -334,7 +332,7 @@ function standings(docs) {
       return `<button type="button" class="act" data-a="${a.id}" aria-pressed="${S.act === a.id}">
         <span class="sw" style="background:${a.color}"></span>
         <span class="nm">${esc(a.name)}<small>${esc(a.where)}</small></span>
-        <span class="pill ${done || sent || sub ? 'done' : ''}">${done ? 'Saved' : sub ? 'Submitted' : sent ? 'Sent' : 'Not yet'}</span></button>`;
+        <span class="pill ${done || sent || sub ? 'done' : ''}">${done ? 'Saved' : sub || (sent && SUBMIT_URL) ? 'Submitted' : sent ? 'Sent' : 'Not yet'}</span></button>`;
     }).join('');
   }
 
@@ -379,12 +377,11 @@ function standings(docs) {
       ${formHtml(a)}
       <div class="f" style="margin-top:14px"><label for="f_by">Your name <small>(so the Games team knows who sent it)</small></label><input type="text" id="f_by" autocomplete="name" maxlength="40"></div>
       <div class="preview" id="preview"></div><div class="msg" id="errs" hidden></div>
-      <button class="btn" id="submit" type="button" disabled hidden>Submit score</button>
-      <button class="btn" id="save" type="button" disabled hidden>Save results</button>
-      <button class="btn" id="copy" type="button" disabled>Copy message</button>
-      <a class="btn wa" id="wa" target="_blank" rel="noopener" aria-disabled="true" role="button" style="margin-top:10px">Send on WhatsApp</a>
       <p class="note" id="sendnote"></p>
-      <div class="f" id="msgwrap" hidden><label for="msgbox">The message <small>(if the buttons do not work, select this text, copy it and paste it into the Games chat)</small></label><textarea id="msgbox" readonly rows="7"></textarea></div>
+      <div class="f" id="msgwrap" hidden><label for="msgbox">The message <small>(if the button does not work, select this text, copy it and paste it into the Games Telegram group)</small></label><textarea id="msgbox" readonly rows="7"></textarea></div>
+      <button class="btn" id="copy" type="button" disabled>Copy message</button>
+      <button class="btn" id="save" type="button" disabled hidden>Save results</button>
+      <button class="btn" id="submit" type="button" disabled hidden>Submit score</button>
       <div class="msg ok" id="done" hidden></div></div>`;
     $('f_by').value = lsGet('shipwrecked.by');
     if (d && d.raw) { fillForm(a, d.raw); }
@@ -405,22 +402,21 @@ function standings(docs) {
     note.textContent = d ? 'Already saved' + (d.by ? ' by ' + d.by : '') + (d.at ? ' at ' + new Date(d.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '') + '. Saving again replaces it.' : '';
     const key = 'g' + S.group + '_' + a.id;
     const online = !!SUBMIT_URL, rem = S.remote[key];
-    if (online && rem && !d) note.textContent = 'Already submitted' + (rem.by ? ' by ' + rem.by : '') + ': ' + rem.value + ' ' + a.unit + (rem.value === 1 ? '' : 's') + '. Submitting again replaces it.';
+    if (online && !d && (rem || S.sent[key])) note.textContent = 'Already submitted from this phone' + (rem ? ': ' + rem.value + ' ' + a.unit + (rem.value === 1 ? '' : 's') : '') + '. If you change a number, submit again. The latest one counts.';
     $('submit').hidden = !online;
     $('submit').disabled = !(c.complete && online && !S.busy);
     $('save').hidden = !canSave() || online;
     $('save').disabled = !(c.complete && canSave());
-    const wa = $('wa'), cp = $('copy'), box = $('msgbox'), wrap = $('msgwrap');
-    wa.hidden = online; cp.hidden = online && !S.showMsg; cp.className = online ? 'btn ghost' : 'btn'; cp.style.cssText = online ? 'margin-top:10px;width:100%' : '';
+    const cp = $('copy'), box = $('msgbox'), wrap = $('msgwrap');
+    cp.hidden = online && !S.showMsg; cp.className = online ? 'btn ghost' : 'btn'; cp.style.cssText = online ? 'margin-bottom:10px;width:100%' : '';
     if (c.complete) {
       const msg = messageFor(a, S.group, readForm(a), c, $('f_by').value);
-      wa.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
-      wa.setAttribute('aria-disabled', 'false'); cp.disabled = false; box.value = msg; wrap.hidden = online && !S.showMsg;
+      cp.disabled = false; box.value = msg; wrap.hidden = online && !S.showMsg;
     } else {
-      wa.removeAttribute('href'); wa.setAttribute('aria-disabled', 'true'); cp.disabled = true; wrap.hidden = true;
+      cp.disabled = true; wrap.hidden = true;
     }
     if (online) { $('sendnote').textContent = S.showMsg ? 'Submit did not go through. Tap Copy message and paste it into the Games Telegram group instead.' : (c.complete ? 'Tap Submit score. If the other Captain disagrees, change the numbers first.' : ''); return; }
-    $('sendnote').textContent = S.sent[key] ? 'Sent from this phone at ' + new Date(S.sent[key]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. If you change a number, send it again. The latest message counts.' : (c.complete ? 'Tap Copy message, open the Games chat, paste, and press send. If your group uses WhatsApp, Send on WhatsApp opens it with the message already typed.' : '');
+    $('sendnote').textContent = S.sent[key] ? 'Sent from this phone at ' + new Date(S.sent[key]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. If you change a number, send it again. The latest message counts.' : (c.complete ? 'Tap Copy message, open the Games Telegram group, paste, and press send.' : '');
   }
   function markSent() {
     const key = 'g' + S.group + '_' + S.act;
@@ -428,13 +424,6 @@ function standings(docs) {
     lsSet('shipwrecked.sent', JSON.stringify(S.sent));
     lsSet('shipwrecked.by', $('f_by').value.trim().slice(0, 40));
     renderActs(); updatePreview();
-  }
-  async function fetchRemote(g) {
-    if (!SUBMIT_URL) return;
-    try {
-      const r = await fetch(SUBMIT_URL + '?g=' + g), j = await r.json();
-      if (j && j.games) { Object.keys(j.games).forEach(id => { S.remote['g' + g + '_' + id] = j.games[id]; }); renderActs(); updatePreview(); }
-    } catch (e) { /* offline: the form still works */ }
   }
   async function submitScore() {
     const a = ACTS.find(x => x.id === S.act), g = S.group;
@@ -446,12 +435,15 @@ function standings(docs) {
     const btn = $('submit'); btn.disabled = true; btn.textContent = 'Submitting\u2026';
     const errs = $('errs'), ok = $('done'); ok.hidden = true;
     try {
-      const r = await fetch(SUBMIT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ group: g, game: a.id, raw, by }) });
-      const j = await r.json();
-      if (!j || !j.ok) throw new Error((j && j.error) || 'rejected');
-      S.remote['g' + g + '_' + a.id] = { value: j.value, unit: j.unit, by, at: new Date().toISOString() };
+      const body = new URLSearchParams();
+      body.set(FIELDS.group, String(g)); body.set(FIELDS.game, a.id); body.set(FIELDS.value, String(c.value)); body.set(FIELDS.by, by || ('Group ' + g + ' Captain'));
+      body.set(FIELDS.details, messageFor(a, g, raw, c, by));
+      await fetch(SUBMIT_URL, { method: 'POST', mode: 'no-cors', body });
+      const key = 'g' + g + '_' + a.id;
+      S.sent[key] = new Date().toISOString(); lsSet('shipwrecked.sent', JSON.stringify(S.sent));
+      S.remote[key] = { value: c.value, unit: a.unit, by };
       S.dirty = false;
-      ok.hidden = false; ok.textContent = 'Submitted. Group ' + g + ', ' + a.name + ': ' + j.value + ' ' + j.unit + (j.value === 1 ? '' : 's') + '. The Games IC has it.';
+      ok.hidden = false; ok.textContent = 'Submitted. Group ' + g + ', ' + a.name + ': ' + c.value + ' ' + a.unit + (c.value === 1 ? '' : 's') + '.';
       renderActs();
     } catch (e) {
       S.showMsg = true;
@@ -519,7 +511,7 @@ function standings(docs) {
   function buildImport() {
     S.importBuilt = true;
     $('importhost').innerHTML = `<h2>Paste captains' messages</h2><div class="card">
-      <p class="note" style="margin:0 0 10px">Copy the Games chat from WhatsApp (or just the score messages) and paste it here. Each message ends in a line that starts with #SW. If a group sent the same game twice, the last message wins.</p>
+      <p class="note" style="margin:0 0 10px">Copy the Games chat from Telegram (or just the score messages) and paste it here. Each message ends in a line that starts with #SW. If a group sent the same game twice, the last message wins.</p>
       <div class="f"><label for="importText">Pasted messages</label><textarea id="importText" rows="6"></textarea></div>
       <button class="btn ghost" id="importRead" type="button" style="margin-top:10px">Read messages</button>
       <div id="importOut"></div></div>`;
@@ -579,10 +571,8 @@ function standings(docs) {
 
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
-    const w = e.target.closest('#wa');
-    if (w) { if (w.getAttribute('aria-disabled') === 'true') e.preventDefault(); else markSent(); return; }
     const t = e.target.closest('button, summary'); if (!t) return;
-    if (t.dataset.g) { S.group = +t.dataset.g; S.showMsg = false; renderGroups(); renderActs(); renderForm(); fetchRemote(S.group); if (S.tab === 'stand') renderStand(); }
+    if (t.dataset.g) { S.group = +t.dataset.g; S.showMsg = false; renderGroups(); renderActs(); renderForm(); if (S.tab === 'stand') renderStand(); }
     else if (t.dataset.a) { S.act = t.dataset.a; renderActs(); renderForm(); }
     else if (t.id === 'submit') submitScore();
     else if (t.id === 'save') save();
